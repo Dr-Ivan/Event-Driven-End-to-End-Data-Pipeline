@@ -1,0 +1,29 @@
+services:
+
+  clickhouse-single-node:
+    image: "clickhouse/clickhouse-server:24.8.14"
+    user: "0:0"
+    hostname: "clickhouse-single-node"
+    volumes:
+      - ./fs/volumes/clickhouse-node-01/etc/clickhouse-server/config.d/config.xml:/etc/clickhouse-server/config.d/config.xml
+      - ./fs/volumes/clickhouse-node-01/etc/clickhouse-server/users.d/users.xml:/etc/clickhouse-server/users.d/users.xml
+      - ./fs/volumes/clickhouse-node-01/db:/var/lib/clickhouse
+      - ./fs/volumes/clickhouse-node-01/log:/var/log/clickhouse-server
+    ports:
+      - "8123:8123"
+      - "127.0.0.1:9000:9000"
+    depends_on:
+      - clickhouse-keeper-single-node
+    privileged: true
+
+  clickhouse-keeper-single-node:
+    image: "clickhouse/clickhouse-keeper:26.3"
+    user: "0:0"
+    hostname: "clickhouse-keeper-single-node"
+    volumes:
+     - ./fs/volumes/clickhouse-keeper-01/etc/clickhouse-keeper/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml
+     - ./fs/volumes/clickhouse-keeper-01/clickhouse:/var/lib/clickhouse
+     - ./fs/volumes/clickhouse-keeper-01/log:/var/log/clickhouse-keeper
+    ports:
+        - "127.0.0.1:9181:9181"
+    privileged: true
