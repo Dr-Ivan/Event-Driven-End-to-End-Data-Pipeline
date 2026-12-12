@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/lab8/clickhouse-airflow-kafka-final/** -text !eol
+/lab8/sql/init.sql -text !eol
+/lab8/*.py -text !eol

@@ -1,0 +1,13 @@
+/lab8/data/
+/lab8/plots/
+/lab8/run-logs/
+/lab8/clickhouse-airflow-kafka-final/airflow/.env
+/lab8/clickhouse-airflow-kafka-final/airflow/logs/
+/lab8/clickhouse-airflow-kafka-final/airflow/volumes/postgres/
+/lab8/clickhouse-airflow-kafka-final/clickhouse/fs/volumes/clickhouse-node-01/db/
+/lab8/clickhouse-airflow-kafka-final/clickhouse/fs/volumes/clickhouse-node-01/log/
+/lab8/clickhouse-airflow-kafka-final/clickhouse/fs/volumes/clickhouse-keeper-01/clickhouse/
+/lab8/clickhouse-airflow-kafka-final/clickhouse/fs/volumes/clickhouse-keeper-01/log/
+/lab8/clickhouse-airflow-kafka-final/kafka/fs/volumes/kafka-data/
+__pycache__/
+*.pyc
