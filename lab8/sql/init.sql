@@ -42,8 +42,26 @@ SETTINGS
     kafka_format = 'JSONEachRow',
     kafka_handle_error_mode = 'stream';
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS staging.mv_nk_well_kafka
+DROP VIEW IF EXISTS staging.mv_nk_well_kafka;
+
+CREATE MATERIALIZED VIEW staging.mv_nk_well_kafka
 TO staging.nk_well_raw
+(
+    well_id Nullable(String),
+    well_type Nullable(String),
+    `timestamp` Nullable(String),
+    parameter Nullable(String),
+    value Nullable(String),
+    unit Nullable(String),
+    n_obs Nullable(String),
+    flag Nullable(String),
+    _message_timestamp Nullable(DateTime64(3, 'Europe/Moscow')),
+    _topic LowCardinality(String),
+    _partition UInt64,
+    _offset UInt64,
+    _error Nullable(String),
+    _raw_message Nullable(String)
+)
 AS SELECT
     q.well_id AS well_id,
     q.well_type AS well_type,
@@ -172,7 +190,29 @@ ORDER BY (well_id, parameter, event_time);
 
 
 
-CREATE OR REPLACE VIEW staging.nk_well_classified_view AS
+CREATE OR REPLACE VIEW staging.nk_well_classified_view
+(
+    well_id Nullable(String),
+    well_type Nullable(String),
+    `timestamp` Nullable(String),
+    parameter Nullable(String),
+    value Nullable(String),
+    unit Nullable(String),
+    n_obs Nullable(String),
+    flag Nullable(String),
+    _message_timestamp Nullable(DateTime64(3, 'Europe/Moscow')),
+    record_inserted_at DateTime64(3, 'Europe/Moscow'),
+    _topic LowCardinality(String),
+    _partition UInt64,
+    _offset UInt64,
+    _error Nullable(String),
+    _raw_message Nullable(String),
+    parsed_event_time Nullable(DateTime('UTC')),
+    parsed_value Nullable(Float64),
+    parsed_n_obs Nullable(UInt32),
+    error_reason Nullable(String)
+)
+AS
 WITH
     ifNull(well_id, '') AS well_code,
     ifNull(well_type, '') AS well_type_text,
@@ -198,7 +238,21 @@ WITH
     toFloat64OrNull(ifNull(value, '')) AS parsed_value,
     toUInt32OrNull(n_obs_text) AS parsed_n_obs
 SELECT
-    *,
+    well_id,
+    well_type,
+    `timestamp`,
+    parameter,
+    value,
+    unit,
+    n_obs,
+    flag,
+    _message_timestamp,
+    record_inserted_at,
+    _topic,
+    _partition,
+    _offset,
+    _error,
+    _raw_message,
     parsed_event_time,
     parsed_value,
     parsed_n_obs,
@@ -226,7 +280,23 @@ SELECT
     ) AS error_reason
 FROM staging.nk_well_raw;
 
-CREATE OR REPLACE VIEW staging.nk_well_valid_view AS
+CREATE OR REPLACE VIEW staging.nk_well_valid_view
+(
+    well_id String,
+    well_type String,
+    event_time DateTime('UTC'),
+    parameter String,
+    value Float64,
+    unit String,
+    n_obs UInt16,
+    flag Nullable(String),
+    _message_timestamp Nullable(DateTime64(3, 'Europe/Moscow')),
+    _topic LowCardinality(String),
+    _partition UInt64,
+    _offset UInt64,
+    raw_record_inserted_at DateTime64(3, 'Europe/Moscow')
+)
+AS
 SELECT
     assumeNotNull(c.well_id) AS well_id,
     assumeNotNull(c.well_type) AS well_type,
@@ -246,7 +316,26 @@ WHERE c.record_inserted_at > {inserted_at_start:DateTime64(3, 'Europe/Moscow')}
   AND c.record_inserted_at <= {inserted_at_end:DateTime64(3, 'Europe/Moscow')}
   AND c.error_reason IS NULL;
 
-CREATE OR REPLACE VIEW staging.nk_well_errors_view AS
+CREATE OR REPLACE VIEW staging.nk_well_errors_view
+(
+    well_id Nullable(String),
+    well_type Nullable(String),
+    `timestamp` Nullable(String),
+    parameter Nullable(String),
+    value Nullable(String),
+    unit Nullable(String),
+    n_obs Nullable(String),
+    flag Nullable(String),
+    _message_timestamp Nullable(DateTime64(3, 'Europe/Moscow')),
+    _topic LowCardinality(String),
+    _partition UInt64,
+    _offset UInt64,
+    _error Nullable(String),
+    _raw_message Nullable(String),
+    raw_record_inserted_at DateTime64(3, 'Europe/Moscow'),
+    error_reason String
+)
+AS
 SELECT
     c.well_id,
     c.well_type,
@@ -320,8 +409,23 @@ ENGINE = AggregatingMergeTree
 PARTITION BY toYYYYMM(day)
 ORDER BY (day, well_id, well_type, parameter, unit);
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS data_marts.mv_nk_well_daily
+DROP VIEW IF EXISTS data_marts.mv_nk_well_daily;
+
+CREATE MATERIALIZED VIEW data_marts.mv_nk_well_daily
 TO data_marts.nk_well_daily
+(
+    day Date,
+    well_id LowCardinality(String),
+    well_type LowCardinality(String),
+    parameter LowCardinality(String),
+    unit LowCardinality(String),
+    hourly_count_state AggregateFunction(count),
+    raw_observations_state AggregateFunction(sum, UInt64),
+    avg_value_state AggregateFunction(avg, Float64),
+    min_value_state AggregateFunction(min, Float64),
+    max_value_state AggregateFunction(max, Float64),
+    p95_value_state AggregateFunction(quantileTDigest(0.95), Float64)
+)
 AS SELECT
     toDate(event_time) AS day,
     well_id,
@@ -337,7 +441,21 @@ AS SELECT
 FROM storage.nk_well_clean
 GROUP BY day, well_id, well_type, parameter, unit;
 
-CREATE OR REPLACE VIEW data_marts.nk_well_daily_view AS
+CREATE OR REPLACE VIEW data_marts.nk_well_daily_view
+(
+    day Date,
+    well_id LowCardinality(String),
+    well_type LowCardinality(String),
+    parameter LowCardinality(String),
+    unit LowCardinality(String),
+    hourly_count UInt64,
+    raw_observations UInt64,
+    avg_value Float64,
+    min_value Float64,
+    max_value Float64,
+    p95_value Float32
+)
+AS
 SELECT
     day,
     well_id,
